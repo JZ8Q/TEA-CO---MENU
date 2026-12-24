@@ -1,0 +1,75 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>Tea & co | Staff</title>
+<style>
+body{margin:0 auto;max-width:640px;padding:24px;background:#120a06;color:#fbf4ea;font:16px/1.5 system-ui,sans-serif}
+input,select,textarea,button{box-sizing:border-box;font:inherit;padding:11px;margin:5px 0;border-radius:10px;border:1px solid #4a3220;background:#1c100a;color:inherit}
+form input,form select,form textarea{width:100%}
+button{background:#eeb45a;color:#231204;cursor:pointer}
+li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #4a3220;list-style:none}li span{flex:1}ul{padding:0}
+[hidden]{display:none!important}
+</style></head><body>
+<h1>Tea & co staff</h1><p id="msg" role="status"></p>
+<form id="login"><input name="email" type="email" placeholder="Email" required autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><label><input type="checkbox" id="show" style="width:auto"> Show password</label><br><button>Log in</button></form>
+<main id="panel" hidden><button id="out">Log out</button>
+<form id="cat"><h2>Categories</h2><input name="name" placeholder="New category name" required maxlength="30"><button>Add category</button><ul id="cats"></ul></form>
+<form id="item"><h2 id="title">Add item</h2><input type="hidden" name="id"><input name="name" placeholder="Name" required maxlength="80"><textarea name="description" placeholder="Description" maxlength="300"></textarea><select name="category"></select><input name="price" type="number" min="0" step="0.01" placeholder="Price (QAR)" required><label>Photo (optional, max 3 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Save</button> <button type="reset">Clear</button></form>
+<ul id="list"></ul></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+window.CFG=window.CFG||{};
+const $=id=>document.getElementById(id),say=t=>$('msg').textContent=t;
+if(!CFG.url||!CFG.key){say('Setup needed: add your Supabase details to config.js.');$('login').hidden=true}
+else{
+const db=supabase.createClient(CFG.url,CFG.key,{auth:{storage:sessionStorage}});
+const f=$('item');
+const view=on=>{$('login').hidden=on;$('panel').hidden=!on};
+async function enter(){
+ const{data:ok}=await db.rpc('is_admin');
+ if(!ok){await db.auth.signOut();view(false);return say('This account is not an admin.')}
+ view(true);say('');await loadCats();load()}
+async function loadCats(){
+ const{data,error}=await db.from('categories').select().order('name');
+ if(error)return say(error.message);
+ f.elements.category.replaceChildren(...data.map(c=>new Option(c.name)));
+ $('cats').replaceChildren(...data.map(c=>{
+  const li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+  s.textContent=c.name;b.type='button';b.textContent='Remove';
+  b.onclick=async()=>{if(b.textContent!='Confirm remove')return b.textContent='Confirm remove';
+   const{data,error}=await db.from('categories').delete().eq('name',c.name).select();
+   say(error?(error.code=='23503'?'Move or delete the items in this category first.':error.message):data.length?'Category removed.':'Not allowed.');loadCats()};
+  li.append(s,b);return li}))}
+$('cat').onsubmit=async e=>{e.preventDefault();
+ const{error}=await db.from('categories').insert({name:e.target.elements.name.value.trim()});
+ if(error)return say(error.code=='23505'?'That category already exists.':error.message);
+ e.target.reset();say('Category added.');loadCats()};
+async function load(){
+ const{data,error}=await db.from('products').select().order('id');
+ if(error)return say(error.message);
+ $('list').replaceChildren(...data.map(p=>{
+  const li=document.createElement('li'),s=document.createElement('span');
+  s.textContent=`${p.name} (${p.category}) QAR ${p.price}`;li.append(s);
+  const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;li.append(b)};
+  btn('Edit',()=>{for(const k of['id','name','description','category','price'])f.elements[k].value=p[k];$('title').textContent='Edit item';f.scrollIntoView()});
+  btn('Delete',async e=>{const b=e.target;if(b.textContent!='Confirm delete')return b.textContent='Confirm delete';
+   const{data,error}=await db.from('products').delete().eq('id',p.id).select();
+   say(error?error.message:data.length?'Deleted.':'Not allowed.');load()});
+  return li}))}
+$('login').onsubmit=async e=>{e.preventDefault();say('Checking…');
+ const{error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
+ e.target.reset();error?say('Wrong email or password.'):enter()};
+$('show').onchange=e=>$('login').elements.password.type=e.target.checked?'text':'password';
+$('out').onclick=async()=>{await db.auth.signOut();location.reload()};
+f.onreset=()=>{f.elements.id.value='';$('title').textContent='Add item'};
+f.onsubmit=async e=>{e.preventDefault();say('Saving…');
+ const v=Object.fromEntries(new FormData(f)),{id,photo,...row}=v;
+ if(photo.size){const path=crypto.randomUUID()+'.'+photo.type.split('/')[1];
+  const{error}=await db.storage.from('menu').upload(path,photo);
+  if(error)return say(error.message);
+  row.image_url=db.storage.from('menu').getPublicUrl(path).data.publicUrl}
+ const q=id?db.from('products').update(row).eq('id',id):db.from('products').insert(row);
+ const{data,error}=await q.select();
+ if(error||!data.length)return say(error?error.message:'Not allowed.');
+ f.reset();say('Saved.');load()};
+db.auth.getSession().then(({data})=>data.session&&enter());
+}
+</script></body></html>
