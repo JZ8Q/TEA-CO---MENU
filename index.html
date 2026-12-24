@@ -44,6 +44,8 @@ dialog button{margin-top:18px}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 main.loading article{visibility:hidden}
 @media(min-width:601px){.hero{min-height:max(440px,26vw)}}
+.add.sz{position:static;width:auto;font-size:14px;padding:0 12px;margin:0 6px 6px 0}
+#tabs{justify-content:safe center}
 </style>
 </head>
 <body>
@@ -84,7 +86,9 @@ const a=el('article'),d=el('div'),src=p.image_url||pics[p.name],add=el('button',
 a.dataset.c=p.category;
 if(src){const i=el('img');i.src=src;i.alt=p.name;a.append(i)}
 add.className='add';add.dataset.n=p.name;add.dataset.p=p.price;add.setAttribute('aria-label','Add '+p.name);
-d.append(el('h3',p.name),el('p',p.description),el('b','QAR '+p.price),add);a.append(d);return a}));
+d.append(el('h3',p.name),el('p',p.description));
+if(p.sizes)p.sizes.split(',').forEach(z=>{const[l,v]=z.split(':'),b=el('button',l.trim()+' · QAR '+v.trim()+'  +');b.className='add sz';b.dataset.n=p.name+' ('+l.trim()+')';b.dataset.p=v;d.append(b)});
+else d.append(el('b','QAR '+p.price),add);a.append(d);return a}));
 document.querySelector('.tab').click();
 ready();
 },fail);

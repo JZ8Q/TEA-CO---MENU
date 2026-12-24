@@ -11,7 +11,7 @@ li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #4a3220;list-
 <form id="login"><input name="email" type="email" placeholder="Email" required autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><label><input type="checkbox" id="show" style="width:auto"> Show password</label><br><button>Log in</button></form>
 <main id="panel" hidden><button id="out">Log out</button>
 <form id="cat"><h2>Categories</h2><input name="name" placeholder="New category name" required maxlength="30"><button>Add category</button><ul id="cats"></ul></form>
-<form id="item"><h2 id="title">Add item</h2><input type="hidden" name="id"><input name="name" placeholder="Name" required maxlength="80"><textarea name="description" placeholder="Description" maxlength="300"></textarea><select name="category"></select><input name="price" type="number" min="0" step="0.01" placeholder="Price (QAR)" required><label>Photo (optional, max 3 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Save</button> <button type="reset">Clear</button></form>
+<form id="item"><h2 id="title">Add item</h2><input type="hidden" name="id"><input name="name" placeholder="Name" required maxlength="80"><textarea name="description" placeholder="Description" maxlength="300"></textarea><select name="category"></select><input name="price" type="number" min="0" step="0.01" placeholder="Price (QAR), if one size"><input name="sizes" placeholder="Sizes, e.g. S:8,M:10" pattern="[^:,]+:[0-9.]+(,[^:,]+:[0-9.]+)*"><label>Photo (optional, max 3 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Save</button> <button type="reset">Clear</button></form>
 <ul id="list"></ul></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
@@ -47,9 +47,9 @@ async function load(){
  if(error)return say(error.message);
  $('list').replaceChildren(...data.map(p=>{
   const li=document.createElement('li'),s=document.createElement('span');
-  s.textContent=`${p.name} (${p.category}) QAR ${p.price}`;li.append(s);
+  s.textContent=`${p.name} (${p.category}) ${p.sizes||'QAR '+p.price}`;li.append(s);
   const btn=(t,fn)=>{const b=document.createElement('button');b.textContent=t;b.onclick=fn;li.append(b)};
-  btn('Edit',()=>{for(const k of['id','name','description','category','price'])f.elements[k].value=p[k];$('title').textContent='Edit item';f.scrollIntoView()});
+  btn('Edit',()=>{for(const k of['id','name','description','category','price','sizes'])f.elements[k].value=p[k];$('title').textContent='Edit item';f.scrollIntoView()});
   btn('Delete',async e=>{const b=e.target;if(b.textContent!='Confirm delete')return b.textContent='Confirm delete';
    const{data,error}=await db.from('products').delete().eq('id',p.id).select();
    say(error?error.message:data.length?'Deleted.':'Not allowed.');load()});
@@ -62,6 +62,8 @@ $('out').onclick=async()=>{await db.auth.signOut();location.reload()};
 f.onreset=()=>{f.elements.id.value='';$('title').textContent='Add item'};
 f.onsubmit=async e=>{e.preventDefault();say('Saving…');
  const v=Object.fromEntries(new FormData(f)),{id,photo,...row}=v;
+ if(row.sizes)row.price=row.sizes.split(',')[0].split(':')[1];else row.sizes=null;
+ if(row.price==='')return say('Enter a price or sizes.');
  if(photo.size){const path=crypto.randomUUID()+'.'+photo.type.split('/')[1];
   const{error}=await db.storage.from('menu').upload(path,photo);
   if(error)return say(error.message);
