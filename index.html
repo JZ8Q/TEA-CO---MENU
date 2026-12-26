@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Tea &amp; Co | Menu</title>
+<title>Tea &amp; co | Menu</title>
 <meta name="claude:search" content="The Tea and co café website and digital menu with sample items priced in QAR. Visitors filter categories, add items to an order list and see the total. Dark coffee brown with gold accents and drink photography.">
 <link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -46,6 +46,11 @@ main.loading article{visibility:hidden}
 @media(min-width:601px){.hero{min-height:max(440px,26vw)}}
 .add.sz{position:static;width:auto;font-size:14px;padding:0 12px;margin:0 6px 6px 0}
 #tabs{justify-content:safe center}
+article img[src*="img/"]{object-fit:contain;aspect-ratio:1;background:#f8ecdd}
+article img,article img[src*="img/"]{width:100%;aspect-ratio:1;object-fit:contain;background:#f8ecdd}
+article:not(:has(img))::before{content:'Tea & co';aspect-ratio:1;display:grid;place-items:center;background:#f8ecdd;color:#561b14;font:400 28px 'DM Serif Display',serif}
+#tabs{flex-wrap:wrap;overflow:visible}
+article img[src^="http"]{object-fit:cover;object-position:center}
 </style>
 </head>
 <body>
