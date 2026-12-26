@@ -10,9 +10,9 @@ li{display:flex;gap:8px;align-items:center;border-bottom:1px solid #4a3220;list-
 <h1>Tea & co staff</h1><p id="msg" role="status"></p>
 <form id="login"><input name="email" type="email" placeholder="Email" required autocomplete="username"><input name="password" type="password" placeholder="Password" required autocomplete="current-password"><label><input type="checkbox" id="show" style="width:auto"> Show password</label><br><button>Log in</button></form>
 <main id="panel" hidden><button id="out">Log out</button>
-<form id="cat"><h2>Categories</h2><input name="name" placeholder="New category name" required maxlength="30"><button>Add category</button><ul id="cats"></ul></form>
+<form id="cat"><h2>Categories</h2><input name="name" placeholder="New category name" required maxlength="30"><button>Add category</button><input id="findCat" type="search" placeholder="Search categories"><ul id="cats"></ul></form>
 <form id="item"><h2 id="title">Add item</h2><input type="hidden" name="id"><input name="name" placeholder="Name" required maxlength="80"><textarea name="description" placeholder="Description" maxlength="300"></textarea><select name="category"></select><input name="price" type="number" min="0" step="0.01" placeholder="Price (QAR), if one size"><input name="sizes" placeholder="Sizes, e.g. S:8,M:10" pattern="[^:,]+:[0-9.]+(,[^:,]+:[0-9.]+)*"><label>Photo (optional, max 3 MB)<input name="photo" type="file" accept="image/jpeg,image/png,image/webp"></label><button>Save</button> <button type="reset">Clear</button></form>
-<ul id="list"></ul></main>
+<h2>Products</h2><input id="findItem" type="search" placeholder="Search products or category" style="width:100%"><ul id="list"></ul></main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="config.js"></script>
 <script>
@@ -27,8 +27,11 @@ async function enter(){
  const{data:ok}=await db.rpc('is_admin');
  if(!ok){await db.auth.signOut();view(false);return say('This account is not an admin.')}
  view(true);say('');await loadCats();load()}
+let lastOrder=0;
+const filter=(box,list)=>{const q=$(box).value.trim().toLowerCase();for(const li of $(list).children)li.hidden=!li.querySelector('span').textContent.toLowerCase().includes(q)};
+for(const[box,list]of[['findCat','cats'],['findItem','list']]){$(box).oninput=()=>filter(box,list);$(box).onkeydown=e=>{if(e.key=='Enter')e.preventDefault()}}
 async function loadCats(){
- const{data,error}=await db.from('categories').select().order('name');
+ const{data,error}=await db.from('categories').select().order('sort_order').order('name');
  if(error)return say(error.message);
  f.elements.category.replaceChildren(...data.map(c=>new Option(c.name)));
  $('cats').replaceChildren(...data.map(c=>{
@@ -37,9 +40,15 @@ async function loadCats(){
   b.onclick=async()=>{if(b.textContent!='Confirm remove')return b.textContent='Confirm remove';
    const{data,error}=await db.from('categories').delete().eq('name',c.name).select();
    say(error?(error.code=='23503'?'Move or delete the items in this category first.':error.message):data.length?'Category removed.':'Not allowed.');loadCats()};
-  li.append(s,b);return li}))}
+  const move=(label,step)=>{const m=document.createElement('button');m.type='button';m.textContent=label;m.title=step<0?'Move up':'Move down';
+   m.onclick=async()=>{const a=data.map(x=>x.name),i=a.indexOf(c.name),j=i+step;if(j<0||j>=a.length)return;
+    [a[i],a[j]]=[a[j],a[i]];say('Saving order…');
+    const r=await Promise.all(a.map((n,k)=>db.from('categories').update({sort_order:k+1}).eq('name',n).select()));
+    say(r.some(x=>x.error||!x.data.length)?'Could not save the order.':'Order saved.');loadCats()};return m};
+  li.append(s,move('↑',-1),move('↓',1),b);return li}));
+ lastOrder=Math.max(0,...data.map(c=>c.sort_order));filter('findCat','cats')}
 $('cat').onsubmit=async e=>{e.preventDefault();
- const{error}=await db.from('categories').insert({name:e.target.elements.name.value.trim()});
+ const{error}=await db.from('categories').insert({name:e.target.elements.name.value.trim(),sort_order:lastOrder+1});
  if(error)return say(error.code=='23505'?'That category already exists.':error.message);
  e.target.reset();say('Category added.');loadCats()};
 async function load(){
@@ -53,7 +62,7 @@ async function load(){
   btn('Delete',async e=>{const b=e.target;if(b.textContent!='Confirm delete')return b.textContent='Confirm delete';
    const{data,error}=await db.from('products').delete().eq('id',p.id).select();
    say(error?error.message:data.length?'Deleted.':'Not allowed.');load()});
-  return li}))}
+  return li}));filter('findItem','list')}
 $('login').onsubmit=async e=>{e.preventDefault();say('Checking…');
  const{error}=await db.auth.signInWithPassword(Object.fromEntries(new FormData(e.target)));
  e.target.reset();error?say('Wrong email or password.'):enter()};
