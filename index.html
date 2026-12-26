@@ -115,5 +115,19 @@ box.oninput=()=>{const all=document.querySelector('.tab');if(all&&all.getAttribu
 new MutationObserver(run).observe(m,{childList:true})})();
 </script>
 <script>if(matchMedia('(pointer:fine)').matches)document.getElementById('find').focus({preventScroll:true});</script>
+<style>
+#totop{position:fixed;right:24px;bottom:calc(24px + env(safe-area-inset-bottom,0px));z-index:20;width:52px;height:52px;min-height:0;padding:0;display:grid;place-items:center;border-radius:50%;border:1px solid #eeb45a;background:#eeb45a;color:#231204;box-shadow:0 8px 24px #0009;cursor:pointer;opacity:0;visibility:hidden;transform:translateY(12px);transition:.25s}
+#totop.show{opacity:1;visibility:visible;transform:none}
+#totop:hover{background:#ffd08a}
+@media(max-width:600px){#totop{right:14px;bottom:calc(16px + env(safe-area-inset-bottom,0px));width:46px;height:46px}}
+@media(prefers-reduced-motion:reduce){#totop{transition:none}}
+</style>
+<button type="button" id="totop" aria-label="Back to top"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+<script>
+(()=>{const b=document.getElementById('totop');
+const check=()=>b.classList.toggle('show',scrollY>500);
+addEventListener('scroll',check,{passive:true});check();
+b.onclick=()=>scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})})();
+</script>
 </body>
 </html>
