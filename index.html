@@ -141,7 +141,7 @@ html.teaco-page-loading #teaco-loader,#teaco-loader.teaco-leaving{display:grid}
   const root=document.documentElement,loader=document.getElementById('teaco-loader');
   const bar=loader.querySelector('.tl-progress i'),percent=document.getElementById('teaco-percent');
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const minDuration=reduced?250:4000,maxDuration=12000;
+  const minDuration=reduced?250:8000,maxDuration=18000;
   const started=performance.now();
   let frame=0,watchdog=0,done=false,progress=0;
   const held=new Set();
